@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyCast — Weather App</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-theme="clear-day">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>SkyCast</h1>
+      </div>
+
+      <div class="controls">
+        <button id="locateBtn" type="button" class="btn btn-secondary" title="Use your current location">
+          My Location
+        </button>
+        <div class="unit-toggle" role="group" aria-label="Temperature unit">
+          <button id="unitMetric" type="button" class="unit-btn active" data-unit="metric" aria-pressed="true">°C</button>
+          <button id="unitImperial" type="button" class="unit-btn" data-unit="imperial" aria-pressed="false">°F</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="search-section" aria-label="Search weather by city">
+      <form id="searchForm" class="search-form" autocomplete="off">
+        <label for="cityInput" class="sr-only">City name</label>
+        <input
+          id="cityInput"
+          type="text"
+          placeholder="Search city (e.g., London, Tokyo, Mumbai)..."
+          maxlength="100"
+          required
+        />
+        <button type="submit" class="btn btn-primary">Search</button>
+      </form>
+
+      <div class="quick-cities" aria-label="Popular cities">
+        <button type="button" class="chip" data-city="London">London</button>
+        <button type="button" class="chip" data-city="New York">New York</button>
+        <button type="button" class="chip" data-city="Tokyo">Tokyo</button>
+        <button type="button" class="chip" data-city="Mumbai">Mumbai</button>
+        <button type="button" class="chip" data-city="Sydney">Sydney</button>
+      </div>
+    </section>
+
+    <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+    <main id="weatherContent" class="weather-content hidden">
+      <section class="card hero-card" aria-label="Current weather">
+        <div class="hero-main">
+          <div>
+            <p id="locationName" class="location-title">--</p>
+            <p id="localTime" class="local-time">--</p>
+            <p id="weatherDesc" class="weather-desc">--</p>
+          </div>
+          <div class="hero-temp-wrap">
+            <img id="weatherIcon" class="weather-icon" src="" alt="" width="88" height="88" />
+            <div class="temp-block">
+              <span id="currentTemp" class="current-temp">--</span>
+              <span id="feelsLike" class="feels-like">Feels like --</span>
+              <span id="tempRange" class="temp-range">H: -- · L: --</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="metrics-grid" aria-label="Weather details">
+        <article class="card metric-card">
+          <span class="metric-label">Humidity</span>
+          <strong id="humidityVal" class="metric-value">--</strong>
+        </article>
+        <article class="card metric-card">
+          <span class="metric-label">Wind</span>
+          <strong id="windVal" class="metric-value">--</strong>
+        </article>
+        <article class="card metric-card">
+          <span class="metric-label">Pressure</span>
+          <strong id="pressureVal" class="metric-value">--</strong>
+        </article>
+        <article class="card metric-card">
+          <span class="metric-label">Visibility</span>
+          <strong id="visibilityVal" class="metric-value">--</strong>
+        </article>
+        <article class="card metric-card">
+          <span class="metric-label">Sunrise</span>
+          <strong id="sunriseVal" class="metric-value">--</strong>
+        </article>
+        <article class="card metric-card">
+          <span class="metric-label">Sunset</span>
+          <strong id="sunsetVal" class="metric-value">--</strong>
+        </article>
+      </section>
+
+      <section class="card forecast-section" aria-label="5-day forecast">
+        <h2 class="section-title">5-Day Forecast</h2>
+        <div id="forecastGrid" class="forecast-grid"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>API requests are authenticated securely on the server—never exposed in the browser.</p>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Environment variables (contains secret API key - never commit!)
+.env
+.env.local
+
+# Dependencies & logs
+node_modules/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
