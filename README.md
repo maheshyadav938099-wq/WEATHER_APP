@@ -29,4 +29,4 @@ A simple, responsive weather web app powered by OpenWeatherMap with a secure Nod
    npm start
    ```
 
-3. Open `http://localhost:3000` in your browser.
+3. Open `https://weather-6zjjbjqfs-gt-ef6f.vercel.app/` in your browser.
