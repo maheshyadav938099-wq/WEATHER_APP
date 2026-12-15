@@ -12,7 +12,7 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX_REQUESTS = 60;
 
-if (!API_KEY) {
+if (!API_KEY && require.main === module) {
   console.error('Error: WEATHER_API_KEY is missing. Set it in your .env file.');
   process.exit(1);
 }
@@ -59,19 +59,34 @@ function setSecurityHeaders(res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; img-src 'self' https://openweathermap.org data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
   );
 }
 
-function sendJson(res, statusCode, payload) {
+function sendJson(res, statusCode, payload, extraHeaders = {}) {
   setSecurityHeaders(res);
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...extraHeaders,
   });
   res.end(JSON.stringify(payload));
+}
+
+function pruneExpiredEntries(now = Date.now()) {
+  for (const [key, entry] of weatherCache.entries()) {
+    if (now >= entry.expiresAt) {
+      weatherCache.delete(key);
+    }
+  }
+  for (const [ip, entry] of rateLimits.entries()) {
+    if (now > entry.resetAt) {
+      rateLimits.delete(ip);
+    }
+  }
 }
 
 function isRateLimited(ip) {
@@ -91,15 +106,18 @@ function parseWeatherParams(searchParams) {
     return { error: 'Invalid units parameter. Use "metric" or "imperial".' };
   }
 
-  const city = (searchParams.get('city') || '').trim();
+  const rawCity = (searchParams.get('city') || '').replace(/\s+/g, ' ').trim();
   const latRaw = searchParams.get('lat');
   const lonRaw = searchParams.get('lon');
 
-  if (city) {
-    if (city.length > 100) {
+  if (rawCity) {
+    if (rawCity.length > 100) {
       return { error: 'City name is too long.' };
     }
-    return { mode: 'city', city, units: unitsParam };
+    if (/[\x00-\x1f\x7f]/.test(rawCity)) {
+      return { error: 'City name contains invalid characters.' };
+    }
+    return { mode: 'city', city: rawCity, units: unitsParam };
   }
 
   if (latRaw !== null && lonRaw !== null) {
@@ -193,6 +211,7 @@ function sanitizeWeatherPayload(current, forecast) {
 }
 
 async function handleWeatherRequest(req, res, urlObj) {
+  pruneExpiredEntries();
   const clientIp = req.socket.remoteAddress || 'unknown';
   if (isRateLimited(clientIp)) {
     return sendJson(res, 429, { error: 'Too many requests. Please wait a minute and try again.' });
@@ -210,7 +229,7 @@ async function handleWeatherRequest(req, res, urlObj) {
 
   const cached = weatherCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAt) {
-    return sendJson(res, 200, cached.data);
+    return sendJson(res, 200, cached.data, { 'X-Cache': 'HIT' });
   }
 
   const queryParams = new URLSearchParams({
@@ -253,7 +272,7 @@ async function handleWeatherRequest(req, res, urlObj) {
       expiresAt: Date.now() + CACHE_TTL_MS,
     });
 
-    return sendJson(res, 200, sanitized);
+    return sendJson(res, 200, sanitized, { 'X-Cache': 'MISS' });
   } catch (err) {
     console.error('Weather proxy error:', err.name || 'Error');
     return sendJson(res, 504, { error: 'Weather service timed out or could not be reached.' });
@@ -294,25 +313,49 @@ function serveStaticFile(req, res, pathname) {
   });
 }
 
-const server = http.createServer((req, res) => {
-  const host = req.headers.host || `localhost:${PORT}`;
-  const urlObj = new URL(req.url || '/', `http://${host}`);
+function createServer() {
+  return http.createServer((req, res) => {
+    const host = req.headers.host || `localhost:${PORT}`;
+    const urlObj = new URL(req.url || '/', `http://${host}`);
 
-  if (req.method !== 'GET') {
-    return sendJson(res, 405, { error: 'Method not allowed.' });
-  }
+    if (req.method !== 'GET') {
+      return sendJson(res, 405, { error: 'Method not allowed.' });
+    }
 
-  if (urlObj.pathname === '/api/health') {
-    return sendJson(res, 200, { ok: true });
-  }
+    if (urlObj.pathname === '/api/health') {
+      return sendJson(res, 200, { ok: true, uptimeSec: Math.floor(process.uptime()) });
+    }
 
-  if (urlObj.pathname === '/api/weather') {
-    return void handleWeatherRequest(req, res, urlObj);
-  }
+    if (urlObj.pathname === '/api/weather') {
+      return void handleWeatherRequest(req, res, urlObj);
+    }
 
-  return serveStaticFile(req, res, urlObj.pathname);
-});
+    return serveStaticFile(req, res, urlObj.pathname);
+  });
+}
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Weather app listening at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  const server = createServer();
+  const cleanupTimer = setInterval(() => pruneExpiredEntries(), CACHE_TTL_MS);
+  cleanupTimer.unref();
+
+  const shutdown = (signal) => {
+    console.log(`\nReceived ${signal}, shutting down gracefully...`);
+    clearInterval(cleanupTimer);
+    server.close(() => process.exit(0));
+  };
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`Weather app listening at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = {
+  createServer,
+  parseWeatherParams,
+  summarizeForecast,
+  sanitizeWeatherPayload,
+};
