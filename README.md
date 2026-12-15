@@ -4,11 +4,19 @@ A simple, responsive weather web app powered by OpenWeatherMap with a secure Nod
 
 ## Features
 
-- Search current weather and 5-day forecast by city name
+- Search current weather, **Next 24 Hours** (3-hour intervals), and **5-Day Forecast** by city name
 - **My Location** button using browser geolocation
-- `°C` / `°F` unit toggle
+- **Recent searches** history (up to 5 cities in `localStorage` with quick-clear) and active city highlighting
+- Keyboard shortcuts: press `/` to focus the city search input and `Escape` to clear/blur
+- `°C` / `°F` unit toggle with persisted preference
 - Dynamic weather themes and detailed metrics (feels like, high/low, humidity, wind, pressure, visibility, sunrise, sunset)
-- Backend API proxy with `.env` secret management, in-memory caching, rate limiting, and security headers
+
+## Security & Backend Architecture
+
+- `WEATHER_API_KEY` is read strictly from `.env` on the server (`.env` is excluded via `.gitignore`)
+- Outbound OpenWeatherMap requests happen only in `server.js` at `/api/weather`, returning sanitized JSON
+- Static file serving locks to `public/`, blocks dotfiles/path traversal (`403`), and applies `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Content-Security-Policy` headers
+- Includes a 5-minute in-memory cache (`X-Cache: HIT` / `MISS`), periodic stale-entry pruning, per-IP rate limiting (60 req/min), input validation, and graceful `SIGINT`/`SIGTERM` shutdown
 
 ## Setup
 
@@ -29,4 +37,12 @@ A simple, responsive weather web app powered by OpenWeatherMap with a secure Nod
    npm start
    ```
 
-3. Open `https://weather-6zjjbjqfs-gt-ef6f.vercel.app/` in your browser.
+3. Open `http://localhost:3000` locally (or visit the live deployment at `https://weather-6zjjbjqfs-gt-ef6f.vercel.app/`) in your browser.
+
+## Testing
+
+Run the automated unit and HTTP security tests:
+
+```bash
+npm test
+```
