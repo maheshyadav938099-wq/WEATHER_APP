@@ -28,6 +28,7 @@ const els = {
   visibilityVal: document.getElementById('visibilityVal'),
   sunriseVal: document.getElementById('sunriseVal'),
   sunsetVal: document.getElementById('sunsetVal'),
+  hourlyGrid: document.getElementById('hourlyGrid'),
   forecastGrid: document.getElementById('forecastGrid'),
   recentCitiesWrap: document.getElementById('recentCitiesWrap'),
   recentCities: document.getElementById('recentCities'),
@@ -153,7 +154,7 @@ function updateUnitButtons() {
 }
 
 function renderWeather(data) {
-  const { location, current, forecast } = data;
+  const { location, current, hourly, forecast } = data;
   const tempUnit = state.units === 'metric' ? '°C' : '°F';
   const windUnit = state.units === 'metric' ? 'm/s' : 'mph';
 
@@ -179,6 +180,33 @@ function renderWeather(data) {
     current.visibility !== null ? `${(current.visibility / 1000).toFixed(1)} km` : '--';
   els.sunriseVal.textContent = formatLocalClock(current.sunrise, location.timezone);
   els.sunsetVal.textContent = formatLocalClock(current.sunset, location.timezone);
+
+  els.hourlyGrid.replaceChildren();
+  for (const slot of hourly || []) {
+    const card = document.createElement('article');
+    card.className = 'hourly-item';
+
+    const timeLabel = document.createElement('span');
+    timeLabel.className = 'hourly-time';
+    timeLabel.textContent = formatLocalClock(slot.dt, location.timezone);
+
+    const img = document.createElement('img');
+    img.src = `https://openweathermap.org/img/wn/${encodeURIComponent(slot.icon)}.png`;
+    img.alt = slot.description || 'Weather icon';
+    img.width = 42;
+    img.height = 42;
+
+    const temp = document.createElement('span');
+    temp.className = 'hourly-temp';
+    temp.textContent = `${slot.temp}${tempUnit}`;
+
+    const pop = document.createElement('span');
+    pop.className = 'forecast-pop';
+    pop.textContent = `${slot.pop}%`;
+
+    card.append(timeLabel, img, temp, pop);
+    els.hourlyGrid.appendChild(card);
+  }
 
   els.forecastGrid.replaceChildren();
   for (const day of forecast || []) {

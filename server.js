@@ -132,6 +132,16 @@ function parseWeatherParams(searchParams) {
   return { error: 'Provide either a "city" or "lat" and "lon" query parameters.' };
 }
 
+function summarizeHourly(list) {
+  return (list || []).slice(0, 8).map((item) => ({
+    dt: item.dt,
+    temp: Math.round(item.main.temp),
+    pop: Math.round((item.pop || 0) * 100),
+    description: item.weather?.[0]?.description || item.weather?.[0]?.main || '',
+    icon: item.weather?.[0]?.icon || '01d',
+  }));
+}
+
 function summarizeForecast(list, timezoneOffsetSec) {
   const days = new Map();
 
@@ -206,6 +216,7 @@ function sanitizeWeatherPayload(current, forecast) {
       description: current.weather?.[0]?.description || '',
       icon: current.weather?.[0]?.icon || '01d',
     },
+    hourly: summarizeHourly(forecast?.list),
     forecast: summarizeForecast(forecast?.list, timezone),
   };
 }
@@ -356,6 +367,7 @@ if (require.main === module) {
 module.exports = {
   createServer,
   parseWeatherParams,
+  summarizeHourly,
   summarizeForecast,
   sanitizeWeatherPayload,
 };
