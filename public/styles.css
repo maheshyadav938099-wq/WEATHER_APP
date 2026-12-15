@@ -224,6 +224,39 @@ body[data-theme="snow"] {
   background: rgba(255, 255, 255, 0.22);
 }
 
+.chip.active {
+  background: rgba(56, 189, 248, 0.3);
+  border-color: var(--accent);
+}
+
+.recent-cities {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recent-label {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.recent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-clear {
+  background: transparent;
+  color: var(--text-muted);
+  border-style: dashed;
+}
+
+.chip-clear:hover {
+  color: var(--text-primary);
+}
+
 .status-banner {
   padding: 12px 16px;
   border-radius: 14px;

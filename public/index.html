@@ -31,7 +31,7 @@
         <input
           id="cityInput"
           type="text"
-          placeholder="Search city (e.g., London, Tokyo, Mumbai)..."
+          placeholder="Search city (press / to focus)..."
           maxlength="100"
           required
         />
@@ -44,6 +44,12 @@
         <button type="button" class="chip" data-city="Tokyo">Tokyo</button>
         <button type="button" class="chip" data-city="Mumbai">Mumbai</button>
         <button type="button" class="chip" data-city="Sydney">Sydney</button>
+      </div>
+
+      <div id="recentCitiesWrap" class="recent-cities hidden" aria-label="Recent searches">
+        <span class="recent-label">Recent:</span>
+        <div id="recentCities" class="recent-chips"></div>
+        <button id="clearRecentBtn" type="button" class="chip chip-clear">Clear</button>
       </div>
     </section>
 

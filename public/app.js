@@ -1,6 +1,10 @@
+const MAX_RECENT_CITIES = 5;
+
 const state = {
   units: localStorage.getItem('weather_units') === 'imperial' ? 'imperial' : 'metric',
   lastQuery: null,
+  activeCity: '',
+  recentCities: loadRecentCities(),
 };
 
 const els = {
@@ -25,7 +29,60 @@ const els = {
   sunriseVal: document.getElementById('sunriseVal'),
   sunsetVal: document.getElementById('sunsetVal'),
   forecastGrid: document.getElementById('forecastGrid'),
+  recentCitiesWrap: document.getElementById('recentCitiesWrap'),
+  recentCities: document.getElementById('recentCities'),
+  clearRecentBtn: document.getElementById('clearRecentBtn'),
 };
+
+function loadRecentCities() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('weather_recent_cities') || '[]');
+    return Array.isArray(raw) ? raw.filter((c) => typeof c === 'string' && c.trim()).slice(0, MAX_RECENT_CITIES) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentCity(cityName) {
+  const normalized = (cityName || '').trim();
+  if (!normalized) return;
+  const filtered = state.recentCities.filter((c) => c.toLowerCase() !== normalized.toLowerCase());
+  state.recentCities = [normalized, ...filtered].slice(0, MAX_RECENT_CITIES);
+  localStorage.setItem('weather_recent_cities', JSON.stringify(state.recentCities));
+  renderRecentCities();
+}
+
+function updateActiveChips() {
+  const activeLower = state.activeCity.toLowerCase();
+  document.querySelectorAll('.chip[data-city]').forEach((chip) => {
+    chip.classList.toggle('active', (chip.dataset.city || '').toLowerCase() === activeLower);
+  });
+}
+
+function renderRecentCities() {
+  els.recentCities.replaceChildren();
+  if (state.recentCities.length === 0) {
+    els.recentCitiesWrap.classList.add('hidden');
+    updateActiveChips();
+    return;
+  }
+
+  for (const city of state.recentCities) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip';
+    btn.dataset.city = city;
+    btn.textContent = city;
+    btn.addEventListener('click', () => {
+      els.cityInput.value = city;
+      fetchWeather({ type: 'city', city });
+    });
+    els.recentCities.appendChild(btn);
+  }
+
+  els.recentCitiesWrap.classList.remove('hidden');
+  updateActiveChips();
+}
 
 function showStatus(message, isError = false) {
   els.statusBanner.textContent = message;
@@ -178,10 +235,15 @@ async function fetchWeather(query) {
     }
 
     hideStatus();
+    state.activeCity = payload.location.name || '';
     renderWeather(payload);
 
     if (query.type === 'city') {
-      localStorage.setItem('weather_last_city', payload.location.name || query.city);
+      const resolvedName = payload.location.name || query.city;
+      localStorage.setItem('weather_last_city', resolvedName);
+      saveRecentCity(resolvedName);
+    } else {
+      updateActiveChips();
     }
   } catch (err) {
     showStatus(err.message || 'Unable to fetch weather right now.', true);
@@ -243,7 +305,26 @@ els.locateBtn.addEventListener('click', () => {
   );
 });
 
+els.clearRecentBtn.addEventListener('click', () => {
+  state.recentCities = [];
+  localStorage.removeItem('weather_recent_cities');
+  renderRecentCities();
+});
+
+document.addEventListener('keydown', (event) => {
+  const isTyping = document.activeElement === els.cityInput || event.target.tagName === 'TEXTAREA';
+  if (event.key === '/' && !isTyping && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault();
+    els.cityInput.focus();
+    els.cityInput.select();
+  } else if (event.key === 'Escape' && document.activeElement === els.cityInput) {
+    els.cityInput.value = '';
+    els.cityInput.blur();
+  }
+});
+
 updateUnitButtons();
+renderRecentCities();
 const savedCity = localStorage.getItem('weather_last_city') || 'London';
 els.cityInput.value = savedCity;
 fetchWeather({ type: 'city', city: savedCity });
