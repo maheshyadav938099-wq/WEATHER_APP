@@ -106,16 +106,18 @@ function parseWeatherParams(searchParams) {
     return { error: 'Invalid units parameter. Use "metric" or "imperial".' };
   }
 
-  const rawCity = (searchParams.get('city') || '').replace(/\s+/g, ' ').trim();
+  const rawInput = searchParams.get('city') || '';
+  if (/[\x00-\x1f\x7f]/.test(rawInput)) {
+    return { error: 'City name contains invalid characters.' };
+  }
+
+  const rawCity = rawInput.replace(/\s+/g, ' ').trim();
   const latRaw = searchParams.get('lat');
   const lonRaw = searchParams.get('lon');
 
   if (rawCity) {
     if (rawCity.length > 100) {
       return { error: 'City name is too long.' };
-    }
-    if (/[\x00-\x1f\x7f]/.test(rawCity)) {
-      return { error: 'City name contains invalid characters.' };
     }
     return { mode: 'city', city: rawCity, units: unitsParam };
   }

@@ -4,7 +4,8 @@
   "description": "Simple weather app with a secure backend proxy for the API key",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test tests/server.test.js"
   },
   "engines": {
     "node": ">=20.0.0"
