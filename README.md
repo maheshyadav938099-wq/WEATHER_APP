@@ -2,7 +2,7 @@
 
 A simple, responsive weather web app powered by OpenWeatherMap with a secure Node.js backend proxy so the API key is never exposed to the browser.
 
-## Features
+# Features
 
 - Search current weather, **Next 24 Hours** (3-hour intervals), and **5-Day Forecast** by city name
 - **My Location** button using browser geolocation
