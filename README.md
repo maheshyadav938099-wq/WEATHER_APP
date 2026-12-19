@@ -1,4 +1,4 @@
-## SkyCast Weather App
+# SkyCast Weather App
 
 A simple, responsive weather web app powered by OpenWeatherMap with a secure Node.js backend proxy so the API key is never exposed to the browser.
 
